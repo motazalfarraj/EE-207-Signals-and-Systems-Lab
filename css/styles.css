@@ -1144,3 +1144,10 @@ input[type="range"]::-moz-range-thumb{width:18px!important;height:18px!important
 .pfe-short-intro{margin:4px 0 10px}
 .coefficient-step{padding:12px 8px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,.12);overflow-x:auto}
 .coefficient-step .math{max-width:100%;overflow-x:auto;padding:5px 0}
+
+/* Phones: let grid columns shrink to the screen (wide equations scroll inside their own box) and fit the chapter titles. */
+@media(max-width:760px){
+.page :where(div,section,article,aside){min-width:0}
+.chapter-shell{padding-left:0;padding-right:0}
+.chapter-title-block h1{font-size:clamp(28px,9vw,60px)!important}
+}
