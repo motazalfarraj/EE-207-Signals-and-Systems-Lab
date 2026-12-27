@@ -55,7 +55,8 @@ window.Convolution=(()=>{
   const xe=document.getElementById(prefix+'xexpr').value,he=document.getElementById(prefix+'hexpr').value;
   return{x:t=>evalExpr(xe,t),h:t=>evalExpr(he,t),xt:exprTex(xe),ht:exprTex(he)};
  }
- function convolutionAt(x,h,t){let s=0;for(const tau of grid)s+=x(tau)*h(t-tau)*dt;return s}
+ /* Midpoint rule: sampling on the pulse edges counted one extra slice, so two width-2 pulses peaked at 2.025 instead of 2. */
+ function convolutionAt(x,h,t){let s=0;for(const tau of grid)s+=x(tau+dt/2)*h(t-tau-dt/2)*dt;return s}
  function convCurve(x,h){return grid.map(t=>convolutionAt(x,h,t))}
  function bindSelector(prefix,after,withExamples=true){
   let mode=document.querySelector(`input[name="${prefix}mode"]:checked`)?.value||'choose',box=document.getElementById(prefix+'selector');
@@ -93,17 +94,17 @@ window.Convolution=(()=>{
     }
   }
 
-  function fastConvolutionAt(f,t){
-    let sum=0,step=12/(liveGrid.length-1);
-    for(const tau of liveGrid)sum+=f.x(tau)*f.h(t-tau)*step;
-    return sum;
+  /* y(t) is already in curve, so read it there; the coarse animation grid is only accurate enough for drawing. */
+  function fastConvolutionAt(t){
+    const z=(t+6)/dt,i=Math.min(curve.length-2,Math.floor(z));
+    return curve[i]+(z-i)*(curve[i+1]-curve[i]);
   }
 
   function drawFast(){drawFastAt(+slider.value);}
   function drawFastAt(t){
     if(!cached)return;
     state.t=t;
-    const f=cached,yi=fastConvolutionAt(f,t);
+    const f=cached,yi=fastConvolutionAt(t);
     const xA=liveGrid.map(f.x),hA=liveGrid.map(tau=>f.h(t-tau)),pA=xA.map((v,k)=>v*hA[k]);
     updateText(t,yi,false);
     fastPlotConv('cv1',[[xA,'x(τ)',C.blue],[hA,'h(t−τ)',C.orange]]);
@@ -231,7 +232,7 @@ window.Convolution=(()=>{
   const sumh=t=>h(t)+h2(t),distL=curve(x,sumh),xh2=curve(x,h2),distR=xh.map((v,i)=>v+xh2[i]);
   const xx=curve(x,sigs.rect.fn),stepY=curve(x,sigs.step.fn);
   const xd=sigs.gauss.fn,hd=t=>Math.exp(-.5*t*t),dhd=t=>-t*Math.exp(-.5*t*t),yd=curve(xd,hd),diffR=curve(xd,dhd),diffL=yd.map((v,i,a)=>i===0?(a[1]-v)/ds:i===160?(v-a[i-1])/ds:(a[i+1]-a[i-1])/(2*ds));
-  const area=a=>a.reduce((q,v)=>q+v*ds,0),ax=pg.map(x),ah=pg.map(h),areaX=area(ax),areaH=area(ah),areaY=area(xh);
+  const area=a=>a.reduce((q,v)=>q+v*dt,0),mid=grid.map(t=>t+dt/2),ax=pg.map(x),ah=pg.map(h),areaX=area(mid.map(x)),areaH=area(mid.map(h)),areaY=area(convCurve(x,h));
 
   function plot(id,a,col=C.cyan,marker=null,fillTo=null,showTimeNumbers=false){
     const cv=document.getElementById(id);if(!cv)return;const d=Math.min(devicePixelRatio||1,1.5),w=Math.max(180,cv.clientWidth),H=cv.clientHeight||112;if(cv.width!==Math.round(w*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(w*d);cv.height=Math.round(H*d)}
